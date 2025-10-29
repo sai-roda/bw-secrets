@@ -2,21 +2,28 @@ import requests
 import json
 from pprint import pprint
 import sys
+import logging
+
+logging.basicConfig(level=logging.DEBUG, format="[%(levelname)s] %(message)s")
 
 PORT = "8087"
 URL = f"http://localhost:{PORT}"
 PASSWORD_FILE = "./dev_bw-password-file"
+
 
 def unlock_vault(password_file_path: str) -> bool:
     with open(password_file_path, "r") as f:
         password = f.read().strip()
     unlock_url = f"{URL}/unlock"
     unlock_body = json.dumps({"password": password})
-    response = requests.post(unlock_url, unlock_body, headers={"Content-Type": "application/json"})
+    response = requests.post(
+        unlock_url, unlock_body, headers={"Content-Type": "application/json"}
+    )
     if response.status_code != 200:
         return False
     response_body = json.loads(response.text)
     return response_body["success"] == True
+
 
 def lock_vault() -> bool:
     lock_url = f"{URL}/lock"
@@ -26,13 +33,18 @@ def lock_vault() -> bool:
     response_body = json.loads(response.text)
     return response_body["success"] == True
 
-def get_vault_status() -> (bool, str):
+
+def get_vault_status() -> tuple[bool, str]:
     response = requests.get(f"{URL}/status")
     if response.status_code != 200:
-        return (False, None)
+        return (False, "")
     response_body = json.loads(response.text)
-    return (response_body["success"] == True, response_body["data"]["template"]["status"])
-    
+    return (
+        response_body["success"] == True,
+        response_body["data"]["template"]["status"],
+    )
+
+
 # check status
 check, status = get_vault_status()
 if check == False:
