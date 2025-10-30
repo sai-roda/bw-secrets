@@ -1,4 +1,4 @@
-# Bitwarden Secrets Wrapper
+# Bitwarden Secrets (for poor ppl)
 
 Wrapper program to take a regular Bitwarden vault and make it act like like a Bitwarden Secrets application by using the Bitwarden cli app.
 

@@ -12,7 +12,7 @@ dependencies = [
 ]
 
 [tool.poetry.scripts]
-bws = "bw_secrets.__main__:main"
+bwsp = "bw_secrets.__main__:main"
 
 
 [build-system]
