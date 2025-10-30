@@ -33,13 +33,15 @@ def setup(args):
     password = getpass("Vault Password: ")
 
     config_folder = os.path.join(
-        os.path.expanduser("~"), ".config", "bw-secrets")
+        os.path.expanduser("~"), ".config", "bw_secrets")
     if not os.path.exists(config_folder):
         logging.info(f"creating folder {config_folder}")
         os.makedirs(config_folder)
 
     config_file = os.path.join(config_folder, "config.json")
-    with open(os.path.join(config_folder, "config.json"), "w") as f:
+    if os.path.exists(config_file):
+        os.remove(config_file)
+    with open(config_file, "w") as f:
         config_opts = {
             "host": host,
             "port": port,
@@ -49,6 +51,8 @@ def setup(args):
     os.chmod(config_file, 0o400)
 
     password_file = os.path.join(config_folder, "pass.key")
+    if os.path.exists(password_file):
+        os.remove(password_file)
     with open(password_file, "w") as f:
         f.write(password)
     os.chmod(password_file, 0o400)
@@ -58,7 +62,7 @@ def run(args):
     logging.debug("run")
     folder_id = args.folder_id
     command = args.command
-    vault = Vault(port=args.port)
+    vault = Vault()
     # check status
     check, status = vault.get_vault_status()
     if check == False:
@@ -113,8 +117,6 @@ def main():
     run_parser.add_argument(
         "command", help="command to run after injecting the enviromental variables"
     )
-    run_parser.add_argument(
-        "--port", help="port Bitwarden CLI serve is on [default: 8087]")
 
     # parse args and run the proper command
     args = parser.parse_args()
