@@ -3,6 +3,7 @@ import json
 from pprint import pprint
 import sys
 import logging
+import argparse
 
 logging.basicConfig(level=logging.DEBUG, format="[%(levelname)s] %(message)s")
 
@@ -44,19 +45,19 @@ def get_vault_status() -> tuple[bool, str]:
         response_body["data"]["template"]["status"],
     )
 
+def main():  
+    # check status
+    check, status = get_vault_status()
+    if check == False:
+        print("something went wrong checking vault status")
 
-# check status
-check, status = get_vault_status()
-if check == False:
-    print("something went wrong checking vault status")
-
-if status == "locked":
-    if unlock_vault(PASSWORD_FILE) != True:
-        print("something went wrong")
-        sys.exit(1)
-    print("vault unlocked")
-else:
-    if lock_vault() != True:
-        print("something went wrong while locking the vault")
-        sys.exit(1)
-    print("vault locked")
+    if status == "locked":
+        if unlock_vault(PASSWORD_FILE) != True:
+            print("something went wrong")
+            sys.exit(1)
+        print("vault unlocked")
+    else:
+        if lock_vault() != True:
+            print("something went wrong while locking the vault")
+            sys.exit(1)
+        print("vault locked")
