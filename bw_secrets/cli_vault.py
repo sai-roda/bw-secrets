@@ -10,11 +10,12 @@ just_fix_windows_console()
 
 
 class Vault:
-    PASSWORD_FILE: str
+    PASSWORD_FILE: str = os.path.join(os.path.expanduser("~"), ".config", "bw_secrets", "pass.key")
     ENV: os._Environ
 
-    def __init__(self):
-        pass
+    def __init__(self, password_file: str | None = None):
+        if password_file:
+            self.PASSWORD_FILE = password_file
 
     def get_vault_status(self) -> str | None:
         """
