@@ -1,35 +1,16 @@
-from pprint import pprint
+from .vault import Vault
+from getpass import getpass
 import sys
 import logging
 import argparse
 import os
-import json
 
-from getpass import getpass
+from colorama import Fore, just_fix_windows_console
 
-from .vault import Vault
-
-logging.basicConfig(level=logging.DEBUG, format="[%(levelname)s] %(message)s")
+just_fix_windows_console()
 
 
-def setup(args):
-    logging.debug("setup")
-
-    host = input("Host `bw serve` is running on [http://localhost]: ")
-    if not host:
-        host = "http://localhost"
-
-    port = input("Port [8087]: ")
-    if not port:
-        port = "8087"
-
-    base_search_folder = input(
-        "Base Bitwarden vault search folder [secrets/]: ")
-    if not base_search_folder:
-        base_search_folder = "secrets/"
-    if not base_search_folder.endswith("/"):
-        base_search_folder += "/"
-
+def config(args):
     password = getpass("Vault Password: ")
 
     config_folder = os.path.join(
@@ -37,18 +18,6 @@ def setup(args):
     if not os.path.exists(config_folder):
         logging.info(f"creating folder {config_folder}")
         os.makedirs(config_folder)
-
-    config_file = os.path.join(config_folder, "config.json")
-    if os.path.exists(config_file):
-        os.remove(config_file)
-    with open(config_file, "w") as f:
-        config_opts = {
-            "host": host,
-            "port": port,
-            "base_search_folder": base_search_folder
-        }
-        json.dump(config_opts, f)
-    os.chmod(config_file, 0o400)
 
     password_file = os.path.join(config_folder, "pass.key")
     if os.path.exists(password_file):
@@ -59,40 +28,45 @@ def setup(args):
 
 
 def run(args):
-    logging.debug("run")
-    folder_id = args.folder_id
+    logging.info("injecting secrets into environment")
+    folder = args.folder
     command = args.command
-    vault = Vault()
+
+    vault = Vault(args.password_file)
+
     # check status
-    check, status = vault.get_vault_status()
-    if check == False:
-        logging.error("something went wrong checking vault status")
+    if not (status := vault.get_vault_status()):
+        sys.exit(1)
+    if status == "unauthenticated":
+        logging.error(
+            f"{Fore.RED}bw cli status is 'unauthenticated', please log in using the cli and then try again")
         sys.exit(1)
 
     if status == "locked":
         if vault.unlock_vault() != True:
-            logging.error("something went wrong with unlocking the vault")
             sys.exit(1)
-        logging.info("vault unlocked")
+        logging.debug("vault unlocked")
 
-    if vault.sync_vault() == False:
-        logging.error("something went wrong with syncing the vault")
-        vault.lock_vault()
+    if not args.no_sync:
+        if vault.sync_vault() == False:
+            if args.lock:
+                vault.lock_vault()
+            sys.exit(1)
+        logging.debug("vault synced")
+
+    if not (items := vault.get_item_list_from_folder(folder)):
+        if args.lock:
+            vault.lock_vault()
         sys.exit(1)
 
-    items = vault.get_item_list_from_folder(folder_id)
-    pprint(items)
-    environ_items: dict = items[1]
+    if args.lock:
+        if vault.lock_vault() != True:
+            sys.exit(1)
+        logging.debug("vault locked")
 
-    if vault.lock_vault() != True:
-        logging.error("something went wrong while locking the vault")
-        sys.exit(1)
-    logging.info("vault locked")
-
-    logging.info("injecting environmental variables")
-    for key, val in environ_items.items():
+    logging.debug("injecting environmental variables")
+    for key, val in items.items():
         os.environ[key] = val
-    logging.debug(f"command = {command}")
     return_code = os.system(command) % 255
     logging.debug(f"command exited with code {return_code}")
 
@@ -113,14 +87,41 @@ def main():
         "run", help="run command with env variable injection"
     )
 
-    run_parser.add_argument("--folder-id", required=False)
+    run_parser.add_argument(
+        "folder", help="folder for pulling secrets from. can either be folder-id or folder name")
     run_parser.add_argument(
         "command", help="command to run after injecting the enviromental variables"
     )
+    run_parser.add_argument(
+        "-l", "--lock", help="lock vault after running", action="store_true"
+    )
+    run_parser.add_argument(
+        "-p", "--password-file", help="path to password file (default ~/.config/bw_secrets/pass.key)"
+    )
+    run_parser.add_argument(
+        "-n", "--no-sync", help="do not sync the vault before running. useful for back to back runs", action="store_true"
+    )
+    run_parser.add_argument(
+        "-d", "--debug", help="enable debug logging", action="store_true"
+    )
+
+    args = parser.parse_args()
+    if args.debug:
+        logging.basicConfig(level=logging.DEBUG,
+                            format="[%(levelname)s] %(message)s")
+    else:
+        logging.basicConfig(level=logging.INFO,
+                            format="[%(levelname)s] %(message)s")
 
     # parse args and run the proper command
-    args = parser.parse_args()
-    {
-        "run": run,
-        "config": setup,
-    }[args.cmd](args)
+    try:
+        {
+            "run": run,
+            "config": config,
+        }[args.cmd](args)
+    except KeyboardInterrupt:
+        print()
+        sys.exit(0)
+    except EOFError:
+        print()
+        sys.exit(0)
