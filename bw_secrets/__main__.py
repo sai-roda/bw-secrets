@@ -28,9 +28,17 @@ def config(args):
 
 
 def run(args):
-    logging.info("injecting secrets into environment")
     folder = args.folder
     command = args.command
+
+    default_password_file = os.path.join(
+        os.path.expanduser("~"), ".config", "bw_secrets", "pass.key")
+    if not (os.path.exists(default_password_file) and os.path.isfile(default_password_file)) and args.password_file is None:
+        logging.error(
+            f"{Fore.RED}password file not configured or passed. please pass a password file or create one with `bwsp config`{Fore.RESET}")
+        sys.exit(1)
+
+    logging.info("injecting secrets into environment")
 
     vault = Vault(args.password_file)
 
