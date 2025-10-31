@@ -17,6 +17,15 @@ class Vault:
         pass
 
     def get_vault_status(self) -> str | None:
+        """
+        retrieve vault status from the cli program.
+
+        the status can be a string of either `locked`, `unlocked`, or `unauthenticated`
+
+        if `None` is returned then the subprocessed failed to retrieve the status.
+        logging is done in this function.
+        """
+
         status_cmd = ["bw", "status", "--raw"]
         try:
             output = subprocess.check_output(status_cmd)
@@ -32,6 +41,12 @@ class Vault:
         return json_output["status"]
 
     def unlock_vault(self) -> bool:
+        """
+        unlocks the vault using the cli program.
+
+        returns `True` if successful, `False` if not.
+        """
+
         unlock_cmd = ["bw", "unlock", "--raw",
                       "--passwordfile", self.PASSWORD_FILE]
         try:
@@ -44,12 +59,21 @@ class Vault:
                 error_output = error_output.decode()
             logging.debug(error_output)
             return False
+
+        # get the session id, inject it into a copy of the current environment,
+        # and save for later use
         session_key = output.decode()
         self.ENV = os.environ
         self.ENV["BW_SESSION"] = session_key
         return True
 
     def lock_vault(self) -> bool:
+        """
+        locks the vault using the cli program.
+
+        returns `True` if successful, `False` if not.
+        """
+
         lock_cmd = ["bw", "lock", "--raw"]
         try:
             subprocess.check_output(lock_cmd)
@@ -64,6 +88,12 @@ class Vault:
         return True
 
     def sync_vault(self) -> bool:
+        """
+        calls the cli program to sync the vault from the remote server.
+
+        returns `True` if successful, `False` if not.
+        """
+
         sync_cmd = ["bw", "sync", "--raw"]
         try:
             subprocess.check_output(sync_cmd)
@@ -77,11 +107,21 @@ class Vault:
             return False
         return True
 
-    def get_item_list_from_folder(self, folder_id: str) -> tuple[bool, dict] | None:
+    def get_item_list_from_folder(self, folder_id: str) -> list | None:
+        """
+        retrieves a list of items in a given folder. if the folder is not the direct id then
+        it will attempt to find the folder id through a search of the passed folder name.
+
+        will return a list of `dict` items if successful, `None` if there was a failure.
+        """
+
+        # check if the passed string is a folder id or folder name
+        # if it is a name then search for the folder id
         if not self.__is_valid_uuid(folder_id):
             if not (temp_folder_id := self.__search_folder(folder_id)):
                 return None
             folder_id = temp_folder_id
+
         list_cmd = ["bw", "list", "items", "--raw", "--folderid", folder_id]
         try:
             raw_output = subprocess.check_output(list_cmd, env=self.ENV)
@@ -93,9 +133,16 @@ class Vault:
                 error_output = error_output.decode()
             logging.debug(error_output)
             return None
-        return True, json.loads(raw_output.decode())
+        return json.loads(raw_output.decode())
 
     def __search_folder(self, folder_name: str) -> str | None:
+        """
+        attemps to search for a folder id using the given folder name.
+
+        returns a single folder id if successful, `None` if there was a problem
+        (i.e. no/multiple folders)
+        """
+
         search_cmd = ["bw", "list", "folders",
                       "--raw", "--search", folder_name]
         try:
@@ -108,6 +155,9 @@ class Vault:
                 error_output = error_output.decode()
             logging.debug(error_output)
             return None
+
+        # check the output of the search and print an error message if not exactly
+        # one folder is found
         raw_folders = json.loads(raw_output.decode())
         if len(raw_folders) == 0:
             logging.error(
@@ -122,6 +172,12 @@ class Vault:
         return raw_folders[0]["id"]
 
     def __is_valid_uuid(self, uuid_to_test: str, version: int = 4) -> bool:
+        """
+        checks if a passed string is a uuid or not.
+
+        returns `True`/`False`
+        """
+
         try:
             uuid_obj = UUID(uuid_to_test, version=version)
         except ValueError:
