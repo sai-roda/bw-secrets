@@ -1,6 +1,6 @@
 [project]
 name = "bw_secrets"
-version = "0.1.2"
+version = "0.1.4"
 description = ""
 authors = [
     {name = "sai",email = "sai.roda@mailbox.org"}
@@ -11,9 +11,12 @@ dependencies = [
     "colorama (>=0.4.6,<0.5.0)"
 ]
 
+[project.urls]
+Homepage = "https://codeberg.org/sai-roda/bw-secrets"
+Issues = "https://codeberg.org/sai-roda/bw-secrets/issues"
+
 [tool.poetry.scripts]
 bwsp = "bw_secrets.__main__:main"
-
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]

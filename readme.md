@@ -1,8 +1,14 @@
 # bitwarden secrets (for poor ppl :3)
 
-wrapper program to take a regular bitwarden vault and make it act like like a bitwarden becrets application by using the bitwarden cli app
+wrapper program to take a regular bitwarden vault and make it act like like a bitwarden secrets application by using the bitwarden cli app. the program will pull all items in a folder and then inject them into the environment using the item name and password field before running a passed command
 
 ## installation
+
+### pypi
+
+this package is publish and can be pulled from pypi using either `pip install bw_secrets` or `pipx install bw_secrets`
+
+### releases
 
 download the wheel from the releases page and install with either pip or pipx. pipx of course is the recommended installation method
 
