@@ -74,6 +74,10 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser()
 
+    parser.add_argument(
+        "-d", "--debug", help="enable debug logging", action="store_true"
+    )
+
     subparsers = parser.add_subparsers(help="command to run", dest="cmd")
 
     # config parser
@@ -100,9 +104,6 @@ def main():
     )
     run_parser.add_argument(
         "-n", "--no-sync", help="do not sync the vault before running. useful for back to back runs", action="store_true"
-    )
-    run_parser.add_argument(
-        "-d", "--debug", help="enable debug logging", action="store_true"
     )
 
     args = parser.parse_args()
